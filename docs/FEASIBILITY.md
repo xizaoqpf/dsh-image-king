@@ -1,4 +1,4 @@
-# dsh-image-king 可行性评估（0.3.0-rc.4）
+# dsh-image-king 可行性评估（支持 >=0.2.0）
 
 > 结论图例：**可行** / **可行但需降级** / **不可行**。
 > 本表逐条对应“第一节四效果”与“第二节约束”。探查依据见 `docs/PLAN.md`。
@@ -12,7 +12,7 @@
 | 1a | 会话侧“文件位置 + 提示词”读图，插件返回模型读图结果，上下文无 base64 | **可行** | 工具 `dsh-image-king` 接收 `file_path`+`prompt`；视觉调用走 `ctx.llm.stream`（无 `sessionId`，辅助调用不入 session 日志），或插件直连 OpenAI 兼容端点；只把**文本**作为工具结果回会话。 |
 | 1b | 用户“直接附图/粘贴图片”被拦截并落盘为路径再读图 | **不可行（部分可降级）** | 入站 `commands.ts:370-388` 在 `attachments` 入账前就按主模型能力拒绝（纯文本模型直接失败），无公开钩子可在拒绝前落盘。最接近：`agent/pre-step` 改写**已入站**图片消息为路径（仅在模型本身支持 image 时才可能入站）。**影响**：纯文本主模型会话下“粘贴图”无法自动转路径读图，需用户先存成文件。 |
 | 2 | 设置入口可选读图模型：DSH 内已配置模型 或 手动 OpenAI 兼容（端点/密钥/模型名） | **可行** | 自定义 `settings.section` 页面（`dsh-modes` 实测）+ `volatile` Config；宿主 provider 走 `ctx.llm.stream`，手动端点直连 HTTP；密钥入 `ctx.credentials`/0600 私有文件。 |
-| 3 | 适配 0.3.0-rc.4；源码 + .tgz；安装到 0.3.0-rc.4 profile 正常激活 | **可行** | `dsh.bundle.patch` + `engines.dsh: ^0.3.0-rc.4`；双锚点解析使自带依赖随包安装；临时 profile + `dsh plugin add` 可复现。 |
+| 3 | 适配 DSH >=0.2.0；源码 + .tgz；安装到 0.3.0-rc.4 profile 正常激活（支持范围已放宽） | **可行** | `dsh.bundle.patch` + `engines.dsh: >=0.2.0`；双锚点解析使自带依赖随包安装；临时 profile + `dsh plugin add` 可复现。 |
 | 4 | 验收硬指标：上下文无 base64、会话感知读图成功并拿结果、设置页调模型且生效 | **可行** | 视觉调用不入 session；工具结果带结构化标记与边界声明；`volatile`/设置页保存后下一次读图即生效（若某字段非 volatile 则明确要求重启并在入口/README 提示）。 |
 
 ## 二、约束（逐条）

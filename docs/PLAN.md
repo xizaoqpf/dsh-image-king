@@ -1,6 +1,6 @@
 # dsh-image-king 方案说明（探查 · 选型 · 工具契约 · 降级项）
 
-> 适配版本：DeepSeek Harness `0.3.0-rc.4`（`dsh --version` 与 `@deepseek-ai/dsh/package.json` 实测一致）。
+> 适配版本：DeepSeek Harness `>=0.2.0`（`engines.dsh` 已放宽；原按 `0.3.0-rc.4` 探查实现，`dsh --version` 与 `@deepseek-ai/dsh/package.json` 实测一致）。
 > 本文只放“探查发现 + 选型取舍 + 工具契约 + 降级项”。安装/配置/构建/验收结论见 `README.md`；降级项同时被 README 引用。
 
 > **更新（本轮）**：已移除“手动 OpenAI 兼容端点”路线。读图模型只能从 DSH 已配置模型中选择，并可设置该模型的思考级别（经 `ctx.llm.prepareCall` 解析并下发 `reasoningEffort` 以确保生效）。下文涉及“手动端点”的段落为历史探查记录，**不再适用**。
@@ -59,10 +59,10 @@
 - profile 是 `$DSH_HOME/profiles/<name>`，含 `package.json`（`dsh.profile.bundles` 列表）与 `cordis.patch.yml`。
 - **模块解析双锚点**：bundle 名先从 **dsh 安装**解析，再从 **profile 目录**解析；profile 的 `node_modules` 只放 profile 安装的第三方包。因此插件**自带**的运行时依赖（如 `schemastery`）会随包安装进 profile；对 `@deepseek-ai/*` 宿主包则从 dsh 安装解析（`peerDependencies`）。
 - 安装：`plugin_manager install_bundle` 或 CLI `dsh plugin --profile <tmp> add <file.tgz>`。
-- 结论：产出 **bundle 包（`dsh.bundle.patch`）+ `.tgz`**；`engines.dsh` 用 `^0.3.0-rc.4`。
+- 结论：产出 **bundle 包（`dsh.bundle.patch`）+ `.tgz`**；`engines.dsh` 用 `>=0.2.0`。
 
 ### 1.7 版本与引擎声明
-- `engines.dsh` 存在时**只按它**判定；写 `^0.3.0-rc.4`（含预发布）可接受 `0.3.0-rc.4`。来源：`references/dsh-version.md` + `Runtime.getVersion` 实测 `0.3.0-rc.4`。
+- `engines.dsh` 存在时**只按它**判定；写 `>=0.2.0` 可接受 `0.2.0` 起的全部版本。来源：`references/dsh-version.md` + `Runtime.getVersion` 实测 `0.3.0-rc.4`。
 
 ---
 

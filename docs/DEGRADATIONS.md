@@ -11,7 +11,7 @@ README 的 L2/L5 行引用本文件。
 
 **需求**：插件职责包含拦截“用户在会话中直接附图/粘贴图片”，把图片落盘为文件路径后再按“路径 + 提示词”流程读图，使主模型不接触 base64 或 image block。
 
-**结论**：**不可行**（在 0.3.0-rc.4 公开能力下）。必须如实标注，不得隐瞒。
+**结论**：**不可行**（在 DSH `>=0.2.0` 公开能力下；按 `0.3.0-rc.4` 探查）。必须如实标注，不得隐瞒。
 
 **原因（实测/源码依据）**：
 - 入站提示的受理在 `@deepseek-ai/dsh-api-session-controller/src/commands.ts:370-388`：只要 prompt 含 image 部件，**先** `resolveModelInfo(当前 provider/model)`，若当前（主）模型未声明 `image` 输入，立即抛 `session/attachment-invalid`（`MODEL_DOES_NOT_SUPPORT_IMAGES`），**整条消息失败**——发生在 `ctx.attachments.admitPromptContent()` 把图片入账**之前**。
