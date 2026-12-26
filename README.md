@@ -57,7 +57,7 @@ dsh-image-king
 
 确认后即可，DSH 会自动从 npm 拉取并激活插件。
 
-> **注意**：本包于 **2026-12-26（UTC）提交至 npm**，新包名需经 npm 官方暂存审核。若方式一安装失败、或装到的版本是 `0.0.0-stage`（占位版本），说明审核尚未通过——请改用**方式三（GitHub 仓库安装）**，不受审核影响。
+> **注意**：本包于 **2026-12-26 20:02（北京时间）** 提交至 npm，新包名需经 npm 官方暂存审核。若方式一安装失败、或装到的版本是 `0.0.0-stage`（占位版本），说明审核尚未通过——请改用**方式三（GitHub 仓库安装）**，不受审核影响。
 
 **方式二：命令行，从 npm 安装**
 
@@ -73,11 +73,12 @@ dsh plugin --profile <你的profile名> add github:xizaoqpf/dsh-image-king
 
 也可在「Add plugin」中填入仓库地址 `https://github.com/xizaoqpf/dsh-image-king`（或 `github:xizaoqpf/dsh-image-king`）。
 
-**方式四：本地目录 / .tgz**
+**方式四：从 GitHub Releases 下载 .tgz 安装包**
+
+从 [Releases 页面](https://github.com/xizaoqpf/dsh-image-king/releases) 下载对应版本的 `.tgz`，然后直接安装（也可先下载再指向本地路径）：
 
 ```bash
-npm pack                                  # 产出 dsh-image-king-<version>.tgz
-dsh plugin --profile <profile名> add /绝对路径/dsh-image-king-<version>.tgz
+dsh plugin --profile <你的profile名> add https://github.com/xizaoqpf/dsh-image-king/releases/download/v1.2.0/dsh-image-king-1.2.0.tgz
 ```
 
 装完后启动该 profile，插件行 `dsh-image-king` 会自动激活：
