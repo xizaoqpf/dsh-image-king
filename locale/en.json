@@ -1,0 +1,6 @@
+{
+  "meta": {
+    "title": "Image reader (dsh-image-king)",
+    "description": "Reads a local image with a user-selected vision model and returns only text to the session, so no image base64 ever enters the model context. Fully replaces the built-in read_image and adds a settings page to choose the reading model from models already configured in DSH, together with that model's thinking level."
+  }
+}

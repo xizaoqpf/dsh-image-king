@@ -1,0 +1,12 @@
+# dsh-image-king bundle patch.
+#
+# One Host row carries the whole plugin: the `apply` in lib/index.js registers
+# the `dsh-image-king` tool, masks the built-in `read_image` for every agent,
+# and serves the settings RPC. The same package also ships the browser half
+# (`dsh.client` -> ./client) that renders the model-selection settings page.
+#
+# The row is inserted with the bare package name as its specifier so the Client
+# module system attaches the browser half to it.
+- insert:
+    - id: dsh-image-king
+      name: 'dsh-image-king'

@@ -1,0 +1,49 @@
+{
+  "name": "dsh-image-king",
+  "version": "1.2.0",
+  "description": "让任意支持工具调用的主模型在不接触图片 base64 的前提下“读图”：会话提交文件路径+提示词，插件以独立视觉模型读图并只回传文本结果；可完全替换内置 read_image，并在设置页选择读图模型。适配 DSH 0.3.0-rc.4。",
+  "type": "module",
+  "main": "lib/index.js",
+  "exports": {
+    ".": "./lib/index.js",
+    "./client": "./client.js",
+    "./locale/*.json": "./locale/*.json",
+    "./icon": "./icon.svg",
+    "./package.json": "./package.json"
+  },
+  "files": [
+    "lib/",
+    "cordis.patch.yml",
+    "client.js",
+    "locale/*.json",
+    "icon.svg",
+    "docs/",
+    "README.md",
+    "package.json"
+  ],
+  "engines": {
+    "dsh": "^0.3.0-rc.4",
+    "node": ">=22"
+  },
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/xizaoqpf/dsh-image-king.git"
+  },
+  "homepage": "https://github.com/xizaoqpf/dsh-image-king#readme",
+  "bugs": {
+    "url": "https://github.com/xizaoqpf/dsh-image-king/issues"
+  },
+  "dsh": {
+    "bundle": {
+      "patch": "./cordis.patch.yml"
+    },
+    "client": {
+      "platform": "web",
+      "inject": [
+        "@deepseek-ai/dsh-client-locale",
+        "@deepseek-ai/dsh-client-ui-settings"
+      ]
+    }
+  },
+  "license": "SEE LICENSE IN LICENSE"
+}

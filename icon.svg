@@ -1,0 +1,6 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64" width="64" height="64" role="img" aria-label="dsh-image-king">
+  <rect x="4" y="10" width="56" height="44" rx="8" fill="#1f6feb"/>
+  <circle cx="22" cy="26" r="6" fill="#ffd43b"/>
+  <path d="M8 50 L26 30 L38 42 L46 34 L58 50 Z" fill="#e6f0ff"/>
+  <circle cx="49" cy="20" r="4" fill="#ff922b"/>
+</svg>
