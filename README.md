@@ -47,21 +47,31 @@ DSH 内置的 `read_image` 工具会把图片以 **base64 内联**进会话上�
 
 要求：DSH `0.3.0-rc.4`、Node `>=22`、pnpm 在 PATH 上。本包为纯 JS 交付（无构建步骤、无 prepare 脚本、零第三方运行时依赖），安装即用。
 
-**方式一：命令行，从 npm 安装（推荐）**
+**方式一：DSH 界面内安装（推荐）**
+
+打开 DSH 的 **Plugins（插件）** 页面，点击**右上角的「Add plugin（添加插件）」**，输入包名：
+
+```
+dsh-image-king
+```
+
+确认后即可，DSH 会自动从 npm 拉取并激活插件。
+
+**方式二：命令行，从 npm 安装**
 
 ```bash
 dsh plugin --profile <你的profile名> add dsh-image-king
 ```
 
-**方式二：从 GitHub 仓库安装**
+**方式三：从 GitHub 仓库安装**
 
 ```bash
 dsh plugin --profile <你的profile名> add github:xizaoqpf/dsh-image-king
 ```
 
-或在应用内 **Plugins → Add plugin** 中填入仓库地址 `https://github.com/xizaoqpf/dsh-image-king`（或 `github:xizaoqpf/dsh-image-king`）。
+也可在「Add plugin」中填入仓库地址 `https://github.com/xizaoqpf/dsh-image-king`（或 `github:xizaoqpf/dsh-image-king`）。
 
-**方式三：本地目录 / .tgz**
+**方式四：本地目录 / .tgz**
 
 ```bash
 npm pack                                  # 产出 dsh-image-king-<version>.tgz
