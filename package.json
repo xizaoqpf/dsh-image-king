@@ -1,6 +1,6 @@
 {
   "name": "dsh-image-king",
-  "version": "1.2.0",
+  "version": "1.2.1",
   "description": "让任意支持工具调用的主模型在不接触图片 base64 的前提下“读图”：会话提交文件路径+提示词，插件以独立视觉模型读图并只回传文本结果；可完全替换内置 read_image，并在设置页选择读图模型。支持 DSH >=0.2.0。",
   "type": "module",
   "main": "lib/index.js",

@@ -76,7 +76,7 @@ dsh plugin --profile <你的profile名> add github:xizaoqpf/dsh-image-king
 从 [Releases 页面](https://github.com/xizaoqpf/dsh-image-king/releases) 下载对应版本的 `.tgz`，然后直接安装（也可先下载再指向本地路径）：
 
 ```bash
-dsh plugin --profile <你的profile名> add https://github.com/xizaoqpf/dsh-image-king/releases/download/v1.2.0/dsh-image-king-1.2.0.tgz
+dsh plugin --profile <你的profile名> add https://github.com/xizaoqpf/dsh-image-king/releases/download/v1.2.1/dsh-image-king-1.2.1.tgz
 ```
 
 装完后启动该 profile，插件行 `dsh-image-king` 会自动激活：
@@ -182,6 +182,7 @@ Here is the image-reading result:
 
 ## 7. 版本演进摘要
 
+- **1.2.1**：放宽 DSH 支持版本到 `>=0.2.0`（`engines.dsh` 及文档同步更新）。
 - **1.2.0**：移除手动 OpenAI 端点配置（读图模型只能来自 DSH 系统模型）；新增思考级别设置并确保经 `prepareCall` 真正生效；修复工具参数 schema（根级/属性级 `required` 改为合法 JSON Schema，避免非视觉模型会话被网关 400 阻断）；放开读图路径不限制工作目录；移除插件层一切并发/串行限制；注入文案与工具返回文本英文化；超时提升至 600s；返回格式精简（移除边界标记、`[所用模型]` 回显与重试标注）。
 - **1.1.x**：guidance 注入与返回格式调整；错误分类与脱敏完善。
 - **1.0.0**：首版——替换内置 `read_image`、辅助调用读图、设置页选模型。
