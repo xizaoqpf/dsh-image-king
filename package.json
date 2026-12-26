@@ -17,6 +17,8 @@
     "client.js",
     "locale/*.json",
     "icon.svg",
+    "example.png",
+    "alipay.jpg",
     "docs/",
     "README.md",
     "package.json"

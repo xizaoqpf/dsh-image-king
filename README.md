@@ -145,7 +145,15 @@ Here is the image-reading result:
 
 ---
 
-## 5. 测试与验收
+## 5. 使用示例（真实会话截图）
+
+![dsh-image-king 使用示例：主模型调用工具、视觉模型返回文本、主模型总结回答](./example.png)
+
+截图来自真实 DeepSeek Harness 会话，完整展示「用户提问 → 主模型调用 `dsh-image-king` 传入 `{file_path, prompt}` → 独立视觉模型读图只回传文本 → 主模型基于文本回答」的流程。
+
+---
+
+## 6. 测试与验收
 
 > **本插件已经过深度测试，完全实现设计目标。** 测试分三层：
 > **(a)** 单元测试与主机级 mock-context 测试（`node --test tests/`，共 30 项，全部通过）；
@@ -169,7 +177,7 @@ Here is the image-reading result:
 
 ---
 
-## 6. 设计与约束（摘要）
+## 7. 设计与约束（摘要）
 
 - 不修改宿主源码、不 monkey-patch：仅用公开 `ctx.tools`/`ctx.llm`/`ctx.attachments`/`ctx.workingDirectory`/`ctx.agents`/`ctx.connection` 与 Loader patch。
 - 视觉调用不入会话/普通日志：宿主模型走 `ctx.llm.stream`（或 `ctx.llm.prepareCall` 的 `stream`）且**不带 `sessionId`**（辅助调用，不写 session 事件）。
@@ -180,7 +188,7 @@ Here is the image-reading result:
 
 ---
 
-## 7. 版本演进摘要
+## 8. 版本演进摘要
 
 - **1.2.1**：放宽 DSH 支持版本到 `>=0.2.0`（`engines.dsh` 及文档同步更新）。
 - **1.2.0**：移除手动 OpenAI 端点配置（读图模型只能来自 DSH 系统模型）；新增思考级别设置并确保经 `prepareCall` 真正生效；修复工具参数 schema（根级/属性级 `required` 改为合法 JSON Schema，避免非视觉模型会话被网关 400 阻断）；放开读图路径不限制工作目录；移除插件层一切并发/串行限制；注入文案与工具返回文本英文化；超时提升至 600s；返回格式精简（移除边界标记、`[所用模型]` 回显与重试标注）。
@@ -189,14 +197,14 @@ Here is the image-reading result:
 
 ---
 
-## 8. 许可证
+## 9. 许可证
 
 本项目采用 **MITNC-1.1**（MIT + No Capture License）发布，详见 [LICENSE](LICENSE)。
 这是一份 **Source-Available（非 OSI 开源）** 协议：允许使用、修改、分发，但明确保留文本与数据挖掘权利，并对触发其“Excluded Party”条款的实体不授权。
 
 ---
 
-## 9. 赞赏
+## 10. 赞赏
 
 如果这个插件帮到了你，欢迎用支付宝扫码请我喝杯咖啡 ☕
 
