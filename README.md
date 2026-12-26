@@ -45,19 +45,21 @@ DSH 内置的 `read_image` 工具会把图片以 **base64 内联**进会话上�
 
 ## 2. 安装
 
-要求：DSH `0.3.0-rc.4`、Node `>=22`、pnpm 在 PATH 上。本包为纯 JS 交付（无构建步骤、无 prepare 脚本、零第三方运行时依赖），从 GitHub 安装即用。
+要求：DSH `0.3.0-rc.4`、Node `>=22`、pnpm 在 PATH 上。本包为纯 JS 交付（无构建步骤、无 prepare 脚本、零第三方运行时依赖），安装即用。
 
-**方式一：命令行，直接从本仓库安装（推荐）**
+**方式一：命令行，从 npm 安装（推荐）**
+
+```bash
+dsh plugin --profile <你的profile名> add dsh-image-king
+```
+
+**方式二：从 GitHub 仓库安装**
 
 ```bash
 dsh plugin --profile <你的profile名> add github:xizaoqpf/dsh-image-king
 ```
 
-pnpm 会克隆本仓库并把 `dsh-image-king` 自动加入该 profile 的 `dsh.profile.bundles`。
-
-**方式二：应用内插件管理器**
-
-在 **Plugins → Add plugin** 中填入仓库地址 `https://github.com/xizaoqpf/dsh-image-king`（或 `github:xizaoqpf/dsh-image-king`）。
+或在应用内 **Plugins → Add plugin** 中填入仓库地址 `https://github.com/xizaoqpf/dsh-image-king`（或 `github:xizaoqpf/dsh-image-king`）。
 
 **方式三：本地目录 / .tgz**
 
@@ -150,7 +152,7 @@ Here is the image-reading result:
 | **L3 上下文无 base64** | **通过** | 同一会话：读图后主模型请求体仅增长约 5 KB（与返回文本量一致），而图片文件 base64 约 28 万字符。读图后请求体中 `data:image`、长 base64（≥512）、`"type":"image"` 均为 0 命中。视觉模型自身 token 不计入主会话上下文。 |
 | **L4 模型设置入口与生效** | **通过** | 设置页存在（`settings.section` + RPC `200`）；保存后**下一次读图立即生效**；在两个不同 provider 的视觉模型间真实切换并切回，结果与实际请求一致、无需重启。 |
 | **L5 边界与降级** | **通过** | 视觉不可用/文件不存在/非图片/超大/空内容/HTTP 500/429→重试成功等路径均**文本返回**、无崩溃、无静默失败。脱敏实测：构造含 `data:image`+`Bearer`+`sk-` 的 500 响应体，返回文本中敏感片段全部被移除。 |
-| **L6 复现性** | **通过** | 从干净目录可复现打包与安装；本仓库 `github:` 方式安装即为最终分发形态。 |
+| **L6 复现性** | **通过** | 从干净目录可复现打包与安装；npm 包 `dsh-image-king` 与 `github:` 仓库安装均为最终分发形态。 |
 
 未验证/降级项单独成节：[docs/DEGRADATIONS.md](docs/DEGRADATIONS.md)。
 
