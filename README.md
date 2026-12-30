@@ -199,7 +199,7 @@ Here is the image-reading result:
 
 ## 9. 许可证
 
-本项目采用 **MITNC-1.1**（MIT + No Capture License）发布，详见 [LICENSE](LICENSE)。
+本项目采用 **MITNC-1.0**（MIT + No Claude License）发布，详见 [LICENSE](LICENSE)。
 这是一份 **Source-Available（非 OSI 开源）** 协议：允许使用、修改、分发，但明确保留文本与数据挖掘权利，并对触发其“Excluded Party”条款的实体不授权。
 
 ---
