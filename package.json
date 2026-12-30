@@ -25,7 +25,8 @@
     "CHANGELOG.md",
     "testpic.png",
     "paste-picture.png",
-    "result.png"
+    "result.png",
+    "setting.png"
   ],
   "engines": {
     "dsh": ">=0.2.0",

@@ -153,6 +153,20 @@ dsh --profile <profile名>            # Web 界面（设置 → 读图模型）
 dsh --profile <profile名> --approval-policy never "用 dsh-image-king 读一下 /path/a.jpg"
 ```
 
+### 安装后必须完成：在设置页选定读图模型
+
+**安装 ≠ 配置完成。** 插件不内置任何读图模型、端点或 API Key——读图模型只能从本 DSH 已配置的模型中选。安装后请务必在设置页选一个模型，插件才算可用：
+
+1. 打开 **Settings（设置）→ 读图模型（dsh-image-king）**；
+2. 在「读图模型」下拉里选择本 DSH 已配置的任一模型（`provider / 模型名`），需要时再选该模型的「思考级别」（也可以设置是否把粘贴图片转为文件路径，见 §1.4）；
+3. 点「保存」。**保存后下一次读图立即生效，无需重启**。
+
+设置页（`setting.png`）：
+
+![dsh-image-king 设置页：选择读图模型、思考级别与粘贴开关](https://raw.githubusercontent.com/xizaoqpf/dsh-image-king/main/setting.png)
+
+未选定读图模型时：会话里调用 `dsh-image-king` 会返回失败 `No reading model configured (select one on the plugin settings page)`，启动日志里的生效模型也会显示 `(未设置)`——看到这两处提示，请先回到设置页选定模型。
+
 ### 安装后检查
 
 启动日志（stderr）里不应出现 `warning` / `did not activate` / `incompatible-version`。
@@ -162,7 +176,7 @@ dsh --profile <profile名> --approval-policy never "用 dsh-image-king 读一下
 
 ## 3. 配置：读图模型与思考级别
 
-**入口位置**：Settings（设置）→ **读图模型（dsh-image-king）**。
+**入口位置**：Settings（设置）→ **读图模型（dsh-image-king）**。这是安装后的**必做步骤**（见 §2「安装后必须完成」），不选模型则读图工具不可用。
 
 1. **读图模型**：下拉选择**本 DSH 已配置**的任一模型（`provider / 模型名`）。插件不提供任何手动端点/API Key 输入——读图模型只能来自 DSH 系统模型。
 2. **思考级别**：选定模型后，下拉列出**该模型自身广告的思考级别**（来自 `ctx.llm.resolveModelInfo` 的 `reasoning.efforts`）。可选“模型默认”；若模型不提供任何级别，则该项禁用。
