@@ -34,6 +34,7 @@ function makeMockCtx({
   models = DEFAULT_MODELS,
   reasoning = DEFAULT_REASONING,
   fs,
+  cwd = workdir,
 } = {}) {
   const registered = []
   const routes = []
@@ -62,8 +63,12 @@ function makeMockCtx({
   const attachments = {
     saveImage: async ({ mediaType }) => ({ attachmentId: 'att_fake', mediaType, bytes: 1, width: 1, height: 1 }),
   }
-  const agents = { list: () => [] }
-  const workingDirectory = { get: () => workdir }
+  const agents = {
+    list: () => [],
+    // One known Session, so a pasted image resolves its working directory.
+    get: (id) => (id === 'sess-1' ? { id, session: { id, header: { cwd } } } : undefined),
+  }
+  const workingDirectory = { get: () => cwd }
 
   const ctx = {
     get(name) {
@@ -135,8 +140,11 @@ test('apply registers the dsh-image-king tool with a valid OpenAI-compatible JSO
   // Serialize exactly as the LLM adapter sends it (no undefined members).
   const wire = JSON.parse(JSON.stringify(p))
   assert.deepEqual(wire, p)
-  assert.equal(routes.length, 1)
+  assert.equal(routes.length, 2)
   assert.equal(routes[0].path, '/api/dsh-image-king')
+  const imageRoute = routes.find((route) => route.path === '/api/dsh-image-king/image')
+  assert.ok(imageRoute !== undefined, 'the pasted-image route is registered')
+  assert.deepEqual(imageRoute.methods, ['POST'])
   assert.ok(onHandlers.has('agent/created'), 'masks new agents')
   assert.ok(onHandlers.has('agent/disposed'))
 })
@@ -392,6 +400,132 @@ test('apply logs the effective reading model and thinking level at startup', asy
       lines.some((l) => l.includes('当前生效的读图模型') && l.includes('provider-a/test-model-v1') && l.includes('low')),
       `expected activation log, got: ${lines.join(' | ')}`,
     )
+  } finally {
+    await state.cleanup()
+  }
+})
+
+/** Find one registered route by path. */
+function routeOf(routes, path) {
+  const route = routes.find((entry) => entry.path === path)
+  assert.ok(route !== undefined, `route ${path} registered`)
+  return route
+}
+
+test('pasted image route stores the image under the session working directory and returns only its path', async () => {
+  const { mkdtemp, readFile, rm } = await import('node:fs/promises')
+  const { tmpdir } = await import('node:os')
+  const cwd = await mkdtemp(join(tmpdir(), 'ik-paste-'))
+  const state = await withState({ provider: 'provider-a', model: 'test-model-v1', reasoningEffort: '' })
+  try {
+    const { ctx, routes } = makeMockCtx({ cwd })
+    apply(ctx)
+    const route = routeOf(routes, '/api/dsh-image-king/image')
+    const bytes = await readFile(fixtureJpg)
+    const response = await route.fetch(new Request('http://x/api/dsh-image-king/image', {
+      method: 'POST',
+      headers: { 'content-type': 'application/json' },
+      body: JSON.stringify({ sessionId: 'sess-1', name: '../../escape.png', data: bytes.toString('base64') }),
+    }))
+    assert.equal(response.status, 200)
+    const body = await response.json()
+    assert.equal(body.ok, true)
+    const savedPath = body.value.path
+    assert.ok(savedPath.startsWith(join(cwd, '.dsh-image-king')), `path ${savedPath} is inside the session directory`)
+    assert.ok(!savedPath.includes('escape'), 'the browser-supplied name never enters the stored path')
+    assert.equal(body.value.mediaType, 'image/jpeg', 'media type comes from the magic bytes')
+    assert.equal(body.value.bytes, bytes.byteLength)
+    assert.deepEqual(await readFile(savedPath), bytes, 'the stored file is byte-identical')
+    const echoed = JSON.stringify(body)
+    assert.equal(echoed.includes('data:image'), false, 'no image payload is echoed')
+    assert.equal(echoed.includes(bytes.toString('base64').slice(0, 64)), false, 'no base64 is echoed')
+
+    // The stored path is readable by the plugin's own tool, as the session would read it.
+    const { ctx: toolCtx, registered } = makeMockCtx({ cwd, visionText: 'pasted image read' })
+    apply(toolCtx)
+    const value = await registered[0].execute(
+      { file_path: savedPath, prompt: 'x' },
+      { agent: { session: { id: 'sess-1', header: { cwd } } } },
+    )
+    assert.equal(value.ok, true)
+    assert.equal(value.content, 'pasted image read')
+  } finally {
+    await state.cleanup()
+    await rm(cwd, { recursive: true, force: true })
+  }
+})
+
+test('pasted image route rejects non-image, malformed, and oversized payloads', async () => {
+  const state = await withState({ provider: 'provider-a', model: 'test-model-v1', reasoningEffort: '' })
+  try {
+    const { ctx, routes } = makeMockCtx()
+    apply(ctx)
+    const route = routeOf(routes, '/api/dsh-image-king/image')
+    const post = (body) => route.fetch(new Request('http://x/api/dsh-image-king/image', {
+      method: 'POST',
+      headers: { 'content-type': 'application/json' },
+      body: JSON.stringify(body),
+    }))
+    const notImage = await post({ sessionId: 'sess-1', data: Buffer.from('not an image').toString('base64') })
+    assert.equal(notImage.status, 400)
+    const notImageBody = await notImage.json()
+    assert.equal(notImageBody.ok, false)
+    assert.ok(/not a supported image/i.test(notImageBody.error))
+    const malformed = await post({ sessionId: 'sess-1', data: '***' })
+    assert.equal(malformed.status, 400)
+    const empty = await post({ sessionId: 'sess-1' })
+    assert.equal(empty.status, 400)
+    const oversized = await post({ sessionId: 'sess-1', data: 'A'.repeat(7_200_000) })
+    assert.equal(oversized.status, 400)
+    assert.ok(/too large/i.test((await oversized.json()).error))
+  } finally {
+    await state.cleanup()
+  }
+})
+
+test('pasted image route falls back to the plugin directory for an unknown session', async () => {
+  const state = await withState({ provider: 'provider-a', model: 'test-model-v1', reasoningEffort: '' })
+  try {
+    const { ctx, routes } = makeMockCtx()
+    apply(ctx)
+    const route = routeOf(routes, '/api/dsh-image-king/image')
+    const bytes = await (await import('node:fs/promises')).readFile(fixtureJpg)
+    const response = await route.fetch(new Request('http://x/api/dsh-image-king/image', {
+      method: 'POST',
+      headers: { 'content-type': 'application/json' },
+      body: JSON.stringify({ sessionId: 'unknown-session', data: bytes.toString('base64') }),
+    }))
+    const body = await response.json()
+    assert.equal(body.ok, true)
+    assert.ok(body.value.path.startsWith(join(state.dir, 'images')), `path ${body.value.path} is under the plugin directory`)
+  } finally {
+    await state.cleanup()
+  }
+})
+
+test('settings route: the paste toggle persists, is reported by GET, and leaves the reading model alone', async () => {
+  const state = await withState({ provider: 'provider-a', model: 'test-model-v1', reasoningEffort: '' })
+  try {
+    const { ctx, routes } = makeMockCtx()
+    apply(ctx)
+    const route = routes[0]
+    const get = async () => (await route.fetch(new Request('http://x/api/dsh-image-king', { method: 'GET' }))).json()
+    const save = (payload) => route.fetch(new Request('http://x/api/dsh-image-king', {
+      method: 'POST',
+      headers: { 'content-type': 'application/json' },
+      body: JSON.stringify(payload),
+    }))
+
+    assert.equal((await get()).value.settings.paste.toPath, true, 'paste-to-path defaults on')
+    const saved = await (await save({ action: 'save', paste: { toPath: false } })).json()
+    assert.equal(saved.ok, true)
+    assert.equal(saved.value.settings.paste.toPath, false)
+    assert.equal(saved.value.settings.host.provider, 'provider-a', 'a paste-only save keeps the reading model')
+    assert.equal(saved.value.settings.host.model, 'test-model-v1')
+    assert.equal((await get()).value.settings.paste.toPath, false)
+
+    const bad = await save({ action: 'save', paste: { toPath: 'yes' } })
+    assert.equal(bad.status, 400)
   } finally {
     await state.cleanup()
   }

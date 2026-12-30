@@ -18,6 +18,7 @@ import { tmpdir } from 'node:os'
 import { redact, redactError } from '../lib/core/redact.js'
 import { readImageFile, sniffMediaType, ImageFileError, IMAGE_FILE_ERROR } from '../lib/core/image-file.js'
 import { createVisionRunner, VisionError } from '../lib/core/vision.js'
+import { decodeImageBase64, savePastedImage, PastedImageError } from '../lib/core/pasted-image.js'
 
 const here = dirname(fileURLToPath(import.meta.url))
 const workdir = join(here, '..')
@@ -292,4 +293,39 @@ test('vision runner flags large text without truncating', async () => {
   const res = await runner.run({ sessionId: 's5', target: { kind: 'host', provider: 'p', model: 'm' }, hostMessages: [{}] })
   assert.equal(res.text.length, 120000, 'not truncated')
   assert.ok(typeof res.lengthNote === 'string' && res.lengthNote.includes('120000'))
+})
+
+test('decodeImageBase64 accepts plain base64 and a data URL, rejects malformed payloads', () => {
+  const bytes = Buffer.from([0x89, 0x50, 0x4e, 0x47, 0x0d, 0x0a, 0x1a, 0x0a, 1, 2, 3, 4])
+  const encoded = bytes.toString('base64')
+  assert.deepEqual(Buffer.from(decodeImageBase64(encoded)), bytes)
+  assert.deepEqual(Buffer.from(decodeImageBase64(`data:image/png;base64,${encoded}`)), bytes)
+  assert.deepEqual(Buffer.from(decodeImageBase64(` ${encoded}\n`)), bytes)
+  assert.throws(() => decodeImageBase64('***'), PastedImageError)
+  assert.throws(() => decodeImageBase64(''), PastedImageError)
+  assert.throws(() => decodeImageBase64(undefined), PastedImageError)
+  assert.throws(() => decodeImageBase64('A'.repeat(7_200_000)), /too large/i)
+})
+
+test('savePastedImage writes one private file whose type comes from the magic bytes', async () => {
+  const { mkdtemp, readFile, stat, rm } = await import('node:fs/promises')
+  const dir = await mkdtemp(join(tmpdir(), 'ik-pasted-'))
+  try {
+    const jpeg = Buffer.concat([Buffer.from([0xff, 0xd8, 0xff, 0xe0]), Buffer.alloc(64, 3)])
+    const saved = await savePastedImage({ bytes: new Uint8Array(jpeg), directory: join(dir, 'nested') })
+    assert.equal(saved.mediaType, 'image/jpeg')
+    assert.equal(saved.bytes, jpeg.byteLength)
+    assert.ok(saved.path.endsWith('.jpg'), `expected a .jpg file, got ${saved.path}`)
+    assert.deepEqual(await readFile(saved.path), jpeg)
+    const info = await stat(saved.path)
+    assert.equal(info.mode & 0o777, 0o600, 'the stored image is private to the user')
+    await assert.rejects(
+      () => savePastedImage({ bytes: new Uint8Array(Buffer.from('not an image')), directory: dir }),
+      /not a supported image/i,
+    )
+    await assert.rejects(() => savePastedImage({ bytes: new Uint8Array(0), directory: dir }), /empty/i)
+    await assert.rejects(() => savePastedImage({ bytes: new Uint8Array(jpeg), directory: '' }), /directory/i)
+  } finally {
+    await rm(dir, { recursive: true, force: true })
+  }
 })

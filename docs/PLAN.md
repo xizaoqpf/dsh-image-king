@@ -166,3 +166,27 @@
 - **工具 description**：“通过AI大模型识别本地图片，图片base64不进入会话上下文，直接返回图片识别结果给会话使用，确保会话注意力集中。”
 - **结构化返回值**：不再包含 `model` 字段（`retried` 保留）。
 - **注入文案英文化**：guidance、工具 description、参数描述与全部工具返回文本（含错误分类、`[长度]` 标注、脱敏占位符）已译为英文；设置页文案与启动日志保留中文（不注入上下文）。详见 README §8。
+
+---
+
+## 7. 2.0.0 变更：输入框粘贴/选取图片 → 本地文件路径（方案 B）
+
+**背景**：1.2.x 的 D1 结论（“直接附图落盘不可行”）只针对 **Host 侧钩子**。客户端侧可以让图片**根本不作为图片部件提交**，从而绕开 `commands.ts` 的入站模型门禁，同时让图片永不进入上下文。
+
+**选型**：客户端方案（方案 B），不改 Host 入站流程、不抢 `/api/session/prompt` 线协议。
+
+**使用的公开扩展点（均已核对安装版源码/运行时）**：
+- 客户端插件清单 `dsh.client`（`platform`/`inject`），`inject` 增加 `@deepseek-ai/dsh-client-ui-conversation`；
+- 槽位 `conversation.input.right`（kind=list、scope=session，官方 slot 目录 `dsh-cordis-client-runner/src/client/slot-catalog.ts` 收录，`replaceRisk: none`），运行时 `cordis_inspect` 确认 `available: true`；
+- 槽位标准 props：`sessionId`、`inputActions`（`captureInsertion`/`insertText`/`notify`，见 `dsh-client-ui-conversation/src/client/contract/input.ts`“stable public input actions”）；
+- 插件自己的同源 Fetch 路由 `ctx.connection.fetch.register`（新增 `POST /api/dsh-image-king/image`，与既有设置路由同一机制）；
+- `ctx.locale`（`t(key, params)` 支持 `{name}` 插值）；
+- Host 侧仅用 Node 文件 API 与既有 `ctx.agents`/`ctx.workingDirectory` 解析会话工作目录。
+
+**流程**：粘贴（document 捕获阶段 `paste`）或点工具栏「图片转路径」按钮 → 浏览器 base64 上传到插件路由 → Host 按 magic bytes 校验 + 5 MB 上限 + 写入会话工作目录 `.dsh-image-king/pasted-*.{ext}`（0600）→ 只回绝对路径 → 浏览器用 `inputActions.insertText` 把 `[图片已保存为 <路径>，请用 dsh-image-king 读取]` 插入草稿 → 纯文本消息入站 → 主模型调用 `dsh-image-king(file_path, prompt)`。
+
+**开关**：设置项 `paste.toPath`（默认 `true`），存于插件私有 `settings.json`；浏览器半启动时 GET 设置并缓存，Host 未响应时**不拦截粘贴**（保持内置行为）。设置页保存后立即同步到内存，无需刷新。
+
+**已知耦合（非正式约定）**：粘贴拦截依赖内置输入框“document 冒泡阶段监听粘贴且尊重 `defaultPrevented`”的既有实现（`dsh-client-ui-conversation/src/client/input/file-intake.ts`）。该行为若改变，最坏退回内置行为；工具栏按钮不依赖它。拖拽图片未拦截。
+
+**测试**：`tests/test-host.mjs` 新增 4 项（落盘路由成功/拒绝/回退目录/粘贴开关），`tests/test-core.mjs` 新增 2 项（base64 解码与落盘），共 36 项全部通过。
