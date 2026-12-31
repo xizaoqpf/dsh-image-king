@@ -152,7 +152,7 @@ dsh plugin --profile <你的profile名> add github:xizaoqpf/dsh-image-king
 从 [Releases 页面](https://github.com/xizaoqpf/dsh-image-king/releases) 下载对应版本的 `.tgz`，然后直接安装（也可先下载再指向本地路径）：
 
 ```bash
-dsh plugin --profile <你的profile名> add https://github.com/xizaoqpf/dsh-image-king/releases/download/v2.0.0/dsh-image-king-2.0.0.tgz
+dsh plugin --profile <你的profile名> add https://github.com/xizaoqpf/dsh-image-king/releases/download/v2.0.1/dsh-image-king-2.0.1.tgz
 ```
 
 装完后启动该 profile，插件行 `dsh-image-king` 会自动激活：

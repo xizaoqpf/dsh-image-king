@@ -23,7 +23,7 @@
 
 - 在 **DSH `0.4.0-rc.2`** 上用户实测确认修复生效：读图返回文本不再重复两遍。
 - 单元/主机/客户端测试 45 项全部通过。
-- 已发布：npm 官方源 `dsh-image-king@2.0.1`、GitHub `main` 分支。
+- 已发布：npm 官方源 `dsh-image-king@2.0.1`、GitHub `main` 分支与 Release `v2.0.1`（含 `dsh-image-king-2.0.1.tgz`）。
 
 ## [2.0.0] — 2026-12-30
 
