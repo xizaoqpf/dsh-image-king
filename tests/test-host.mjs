@@ -54,8 +54,13 @@ function makeMockCtx({
     stream: (options) => {
       streamCalls.push(options)
       return (async function* () {
-        // Emit the fake description; ignore the image bytes entirely (proves no leak path).
-        yield { type: 'text-delta', index: 0, text: visionText }
+        // Emit the fake description using the full DSH stream protocol: deltas
+        // followed by a block-end carrying the assembled text. This is what real
+        // adapters emit; the plugin must not return the text twice.
+        yield { type: 'block-start', index: 0, blockType: 'text' }
+        yield { type: 'text-delta', index: 0, text: visionText.slice(0, 4) }
+        yield { type: 'text-delta', index: 0, text: visionText.slice(4) }
+        yield { type: 'block-end', index: 0, block: { type: 'text', text: visionText } }
         yield { type: 'finish', reason: { kind: 'stop' } }
       })()
     },
@@ -238,6 +243,7 @@ test('tool.execute reads the fixture image and returns result-marked text', asyn
     assert.ok(rendered.includes('Here is the image-reading result:'))
     assert.ok(rendered.includes('[Status] Success'))
     assert.ok(rendered.includes('HELLO'))
+    assert.equal(rendered.split('HELLO').length - 1, 1, 'the read content appears exactly once (no duplicated reply)')
     // No base64 / image payload anywhere in the model-facing text.
     assert.ok(!/data:image/.test(rendered))
     assert.ok(!/[A-Za-z0-9+/]{512,}/.test(rendered))

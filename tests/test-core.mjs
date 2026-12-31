@@ -154,6 +154,74 @@ test('vision runner returns host-transport text', async () => {
   assert.equal(res.text, '图片里有一只猫。')
 })
 
+/**
+ * A protocol-complete fake adapter: streams the text through `text-delta`
+ * fragments AND ends the block with `block-end` carrying the fully-assembled
+ * text — exactly what the DSH StreamChunk contract specifies and what real
+ * adapters emit. This is the shape that used to trigger the double-return bug.
+ */
+function protocolFakeLlm(text) {
+  let calls = 0
+  return {
+    streamCalls: () => calls,
+    stream() {
+      calls += 1
+      return (async function* () {
+        yield { type: 'block-start', index: 0, blockType: 'text' }
+        yield { type: 'text-delta', index: 0, text: text.slice(0, 2) }
+        yield { type: 'text-delta', index: 0, text: text.slice(2) }
+        yield { type: 'block-end', index: 0, block: { type: 'text', text } }
+        yield { type: 'usage', usage: { inputTokens: 1, outputTokens: 1 } }
+        yield { type: 'finish', reason: { kind: 'stop' } }
+      })()
+    },
+  }
+}
+
+test('vision runner does NOT duplicate text when the adapter ends the block (block-end replaces deltas)', async () => {
+  const llm = protocolFakeLlm('图片里有一只猫。')
+  const runner = createVisionRunner({ llm })
+  const res = await runner.run({ sessionId: 's6', target: { kind: 'host', provider: 'p', model: 'm' }, hostMessages: [{}] })
+  assert.equal(res.text, '图片里有一只猫。', 'the reply is returned exactly once')
+  assert.equal(res.text.split('图片里有一只猫。').length - 1, 1, 'no duplicated copy')
+  assert.equal(llm.streamCalls(), 1, 'still exactly one vision request per read')
+})
+
+test('vision runner falls back to block-end text when no text-delta fragments arrive', async () => {
+  const llm = {
+    stream() {
+      return (async function* () {
+        yield { type: 'block-start', index: 0, blockType: 'text' }
+        yield { type: 'block-end', index: 0, block: { type: 'text', text: '只有 block-end' } }
+        yield { type: 'finish', reason: { kind: 'stop' } }
+      })()
+    },
+  }
+  const runner = createVisionRunner({ llm })
+  const res = await runner.run({ sessionId: 's7', target: { kind: 'host', provider: 'p', model: 'm' }, hostMessages: [{}] })
+  assert.equal(res.text, '只有 block-end')
+})
+
+test('vision runner assembles interleaved text blocks by index without duplication', async () => {
+  const llm = {
+    stream() {
+      return (async function* () {
+        yield { type: 'block-start', index: 0, blockType: 'text' }
+        yield { type: 'block-start', index: 1, blockType: 'text' }
+        yield { type: 'text-delta', index: 0, text: '第一' }
+        yield { type: 'text-delta', index: 1, text: '第二' }
+        yield { type: 'block-end', index: 0, block: { type: 'text', text: '第一段' } }
+        yield { type: 'text-delta', index: 0, text: '尾' }
+        yield { type: 'block-end', index: 1, block: { type: 'text', text: '第二段' } }
+        yield { type: 'finish', reason: { kind: 'stop' } }
+      })()
+    },
+  }
+  const runner = createVisionRunner({ llm })
+  const res = await runner.run({ sessionId: 's8', target: { kind: 'host', provider: 'p', model: 'm' }, hostMessages: [{}] })
+  assert.equal(res.text, '第一段第二段')
+})
+
 /** A fake llm whose single stream first fails with a rate-limit finish, then succeeds. */
 function flakyRateLimitLlm(text) {
   let calls = 0

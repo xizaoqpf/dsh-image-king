@@ -41,6 +41,7 @@ window.__ModuleLoader__.load({
       hostHint: '从当前 DSH 已配置的模型中选择。',
       reasoning: '思考级别',
       reasoningHint: '选项由所选模型自身提供；选择“模型默认”则使用该模型的默认级别。',
+      reasoningTip: '单纯的读图一般不需要复杂思考，建议将思考等级调至最低或关闭，可加快返回速度和省tokens。',
       reasoningDefault: '模型默认',
       reasoningLoading: '正在读取该模型可用的思考级别…',
       reasoningNone: '该模型未提供可选的思考级别（将使用模型默认行为）。',
@@ -67,6 +68,7 @@ window.__ModuleLoader__.load({
       hostHint: 'Pick from the models already configured in this DSH.',
       reasoning: 'Thinking level',
       reasoningHint: 'Options come from the selected model itself; “Model default” uses that model’s own default level.',
+      reasoningTip: 'Plain image reading rarely needs heavy reasoning; set the thinking level to the lowest (or off) to speed up replies and save tokens.',
       reasoningDefault: 'Model default',
       reasoningLoading: 'Reading this model’s available thinking levels…',
       reasoningNone: 'This model offers no selectable thinking levels (its default behavior is used).',
@@ -456,7 +458,8 @@ window.__ModuleLoader__.load({
                     h('option', { value: '' }, t('reasoningDefault'))),
                   h('div', { style: styles.hint }, t('reasoningNone')))
               : h('select', { style: styles.input, value: reasoningEffort, onChange: (e) => setReasoningEffort(e.target.value) },
-                  effortOptions)))
+                  effortOptions)),
+        h('div', { style: styles.hint }, t('reasoningTip')))
 
       const pasteField = h('div', { style: styles.row },
         h('label', { style: styles.checkRow },
